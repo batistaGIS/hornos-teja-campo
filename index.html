@@ -78,9 +78,10 @@ textarea{min-height:70px;resize:vertical}
   </div>
   <div class="card">
     <h2>Exportar</h2>
-    <button class="btn" id="bZip">Exportar ZIP (CSV + fotos)</button>
+    <button class="btn" id="bShare">☁️ Enviar a OneDrive (compartir ZIP)</button>
+    <button class="btn sec" id="bZip">Descargar ZIP (CSV + fotos)</button>
     <button class="btn sec" id="bCsv">Exportar solo CSV</button>
-    <p class="muted">El CSV usa punto y coma (;) y codificación UTF-8, coordenadas en REGCAN95 UTM 28N (EPSG:4083). Las fotos se nombran con el código del horno (GAR-01_01.jpg…).</p>
+    <p class="muted">«Enviar a OneDrive» abre el menú Compartir del móvil: elige OneDrive y la carpeta 0_PROYECTOS/02_Inv_Tejas/datos_campo. Necesita la app de OneDrive instalada.<br>El CSV usa punto y coma (;) y codificación UTF-8, coordenadas en REGCAN95 UTM 28N (EPSG:4083). Las fotos se nombran con el código del horno (GAR-01_01.jpg…).</p>
   </div>
   <div class="card">
     <h2>Códigos ya usados por otros</h2>
@@ -402,7 +403,8 @@ async function renderList(){ const recs=(await getAll("rec")).sort((a,b)=>a.codi
   $("#nReg").textContent=`(${recs.length})`;
   $("#list").innerHTML=recs.length?recs.map(r=>`<div class="it"><div><b>${r.codigo}</b> ${esc(r.nombre||"")}<div class="muted">${r.municipio} · ${r.conservacion||"sin estado"} · ${r.fotos||0} fotos${r.rc_pendiente?" · RC pendiente":""}</div></div><button class="btn sec" data-id="${r.id}">Abrir</button></div>`).join(""):'<p class="muted">Todavía no hay registros.</p>';
   $("#list").querySelectorAll("button").forEach(b=>b.onclick=()=>openForm(b.dataset.id));
-  const m=await get("meta","reservados"); reserved=m?m.v:[]; $("#resv").textContent=reserved.length?`Códigos reservados de otros equipos: ${reserved.join(", ")}`:""; }
+  const m=await get("meta","reservados"); reserved=m?m.v:[]; const ue=await get("meta","ultimoEnvio"); $("#bShare").title=""; if(ue){ $("#bShare").textContent="☁️ Enviar a OneDrive (último envío: "+new Date(ue.v).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+")"; }
+  $("#resv").textContent=reserved.length?`Códigos reservados de otros equipos: ${reserved.join(", ")}`:""; }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---------- CSV ---------- */
@@ -429,13 +431,16 @@ async function makeZip(files){ const enc=new TextEncoder(); const parts=[], cent
   const csize=central.reduce((s,p)=>s+(p.byteLength),0);
   const e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,off,true);
   return new Blob([...parts,...central,e.buffer],{type:"application/zip"}); }
-$("#bZip").onclick=async()=>{ const b=$("#bZip"); b.disabled=true; b.textContent="Preparando…";
-  try{ const recs=await getAll("rec"), fotos=await getAll("foto"); const byId=Object.fromEntries(recs.map(r=>[r.id,r]));
-    const files=[{name:"hornos_teja.csv",data:new TextEncoder().encode(await buildCSV())}];
-    for(const f of fotos){ const r=byId[f.rec]; if(r) files.push({name:`fotos/${r.codigo}/${r.codigo}_${String(f.n).padStart(2,"0")}.jpg`,data:f.blob}); }
-    download(await makeZip(files),`hornos_teja_${stamp()}.zip`); }
-  catch(err){ toast("Error al exportar: "+err.message); }
-  b.disabled=false; b.textContent="Exportar ZIP (CSV + fotos)"; };
+async function buildZip(){ const recs=await getAll("rec"), fotos=await getAll("foto"); const byId=Object.fromEntries(recs.map(r=>[r.id,r]));
+  const files=[{name:"hornos_teja.csv",data:new TextEncoder().encode(await buildCSV())}];
+  for(const f of fotos){ const r=byId[f.rec]; if(r) files.push({name:`fotos/${r.codigo}/${r.codigo}_${String(f.n).padStart(2,"0")}.jpg`,data:f.blob}); }
+  return makeZip(files); }
+async function busy(btn,fn){ const t=btn.textContent; btn.disabled=true; btn.textContent="Preparando…"; try{ await fn(); }catch(err){ if(err.name!=="AbortError") toast("Error al exportar: "+err.message); } btn.disabled=false; btn.textContent=t; }
+$("#bZip").onclick=()=>busy($("#bZip"),async()=>download(await buildZip(),`hornos_teja_${stamp()}.zip`));
+$("#bShare").onclick=()=>busy($("#bShare"),async()=>{ const name=`hornos_teja_${stamp()}.zip`; const blob=await buildZip();
+  const file=new File([blob],name,{type:"application/zip"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); await put("meta",{k:"ultimoEnvio",v:new Date().toISOString()}); renderList(); }
+  else { download(blob,name); toast("Este navegador no puede compartir archivos: se ha descargado el ZIP para subirlo a mano."); } });
 
 /* ---------- Importar códigos de otro equipo ---------- */
 $("#bImp").onclick=()=>$("#fImp").click();
@@ -449,7 +454,7 @@ $("#fImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const t
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.2.0";
+const APP_VERSION="1.3.0";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
