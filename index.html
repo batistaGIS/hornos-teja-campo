@@ -275,7 +275,14 @@ function readForm(){ const o={}; frm.querySelectorAll("[name]").forEach(e=>o[e.n
 function fillForm(r){ frm.reset(); frm.querySelectorAll("input").forEach(e=>e._was=false); for(const [k,v] of Object.entries(r)){ if(v==null||v==="") continue; const els=frm.querySelectorAll(`[name="${k}"]`); if(!els.length) continue;
     if(els[0].type==="checkbox"||els[0].type==="radio"){ const vals=String(v).split("; "); els.forEach(e=>{e.checked=vals.includes(e.value); e._was=e.checked;}); } else els[0].value=v; } }
 
-function show(v){ $("#vList").classList.toggle("hide",v!=="list"); $("#vForm").classList.toggle("hide",v!=="form"); window.scrollTo(0,0); if(v==="list"){stopGps();stopComp();renderList();} }
+/* Navegación: la ficha es una "página" del historial, así la flecha atrás del móvil vuelve a la lista */
+let dirty=false, leaving=false;
+function goList(){ if(history.state&&history.state.form){ leaving=true; history.back(); } else show("list"); }
+window.addEventListener("popstate",()=>{
+  if($("#vForm").classList.contains("hide")) return;
+  if(!leaving && dirty && !confirm("Hay cambios sin guardar. ¿Salir de la ficha sin guardar?")){ history.pushState({form:1},""); return; }
+  leaving=false; show("list"); });
+function show(v){ if(v==="form"){ dirty=false; if(!(history.state&&history.state.form)) history.pushState({form:1},""); } $("#vList").classList.toggle("hide",v!=="list"); $("#vForm").classList.toggle("hide",v!=="form"); window.scrollTo(0,0); if(v==="list"){stopGps();stopComp();renderList();} }
 
 async function openForm(id){
   photos.forEach(p=>URL.revokeObjectURL(p.url)); photos=[];
@@ -393,7 +400,7 @@ document.querySelectorAll(".fix").forEach(b=>b.addEventListener("click",()=>{ if
 
 /* ---------- Fotos ---------- */
 function resize(file,max=1600){ return new Promise((res)=>{ const img=new Image(); const u=URL.createObjectURL(file); img.onload=()=>{ let {width:w,height:h}=img; const s=Math.min(1,max/Math.max(w,h)); const c=document.createElement("canvas"); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>res(b||file),"image/jpeg",0.8); }; img.onerror=()=>{URL.revokeObjectURL(u);res(file);}; img.src=u; }); }
-async function addFiles(files){ for(const f of files){ const b=await resize(f); const n=(photos.reduce((m,p)=>Math.max(m,p.n),0))+1; photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,blob:b,url:URL.createObjectURL(b),nuevo:true}); } renderThumbs(); }
+async function addFiles(files){ for(const f of files){ const b=await resize(f); const n=(photos.reduce((m,p)=>Math.max(m,p.n),0))+1; photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,blob:b,url:URL.createObjectURL(b),nuevo:true}); } dirty=true; renderThumbs(); }
 $("#bFoto").onclick=()=>$("#fFoto").click(); $("#bGal").onclick=()=>$("#fGal").click();
 $("#fFoto").onchange=e=>{addFiles(e.target.files);e.target.value="";}; $("#fGal").onchange=e=>{addFiles(e.target.files);e.target.value="";};
 function renderThumbs(){ $("#thumbs").innerHTML=photos.map((p,i)=>`<div><img src="${p.url}"><span>${String(p.n).padStart(2,"0")}</span><button type="button" data-i="${i}">×</button></div>`).join("");
@@ -408,11 +415,13 @@ frm.addEventListener("submit",async e=>{ e.preventDefault();
   const rec={...cur,...o,codigo:cur.codigo,fotos:photos.length,modificado:now,creado:cur.creado||now}; delete rec.nuevo; delete rec._borrar; if(rec.lat && !rec.ref_catastral && !rec.catastro_ldt) rec.rc_pendiente=1; else delete rec.rc_pendiente;
   await put("rec",rec); for(const id of borrar) await del("foto",id); for(const p of photos) if(p.nuevo) await put("foto",{id:p.id,rec:p.rec,n:p.n,blob:p.blob});
   if(o.autor) await put("meta",{k:"autor",v:o.autor});
-  toast("Guardado "+rec.codigo); show("list"); syncRC(); });
+  toast("Guardado "+rec.codigo); goList(); syncRC(); });
 $("#bDel").onclick=async()=>{ if(!confirm(`¿Borrar ${cur.codigo} y sus fotos? No se puede deshacer.`)) return;
-  for(const f of (await getAll("foto")).filter(f=>f.rec===cur.id)) await del("foto",f.id); await del("rec",cur.id); toast("Borrado"); show("list"); };
+  for(const f of (await getAll("foto")).filter(f=>f.rec===cur.id)) await del("foto",f.id); await del("rec",cur.id); toast("Borrado"); goList(); };
 $("#bRC").onclick=()=>rcForm(true);
-$("#bCancel").onclick=()=>show("list"); $("#bList").onclick=()=>show("list"); $("#bNew").onclick=()=>openForm(null);
+$("#bCancel").onclick=()=>{ if(dirty && !confirm("Hay cambios sin guardar. ¿Salir sin guardar?")) return; goList(); };
+$("#bList").onclick=()=>{ if(!$("#vForm").classList.contains("hide") && dirty && !confirm("Hay cambios sin guardar. ¿Salir sin guardar?")) return; goList(); };
+frm.addEventListener("input",()=>dirty=true); frm.addEventListener("change",()=>dirty=true); $("#bNew").onclick=()=>openForm(null);
 
 /* ---------- Lista ---------- */
 async function renderList(){ const recs=(await getAll("rec")).sort((a,b)=>a.codigo.localeCompare(b.codigo,"es",{numeric:true}));
@@ -472,7 +481,7 @@ $("#bShareGo").onclick=async()=>{ if(!shareFiles) return; const f=shareFiles;
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.4.1";
+const APP_VERSION="1.5.0";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
