@@ -356,7 +356,8 @@ async function gpsApply(){
 $("#bGps").addEventListener("click",()=>{
   if(watch!==null){ stopGps(); return; }
   if(!navigator.geolocation){ toast("Este navegador no tiene GPS"); return; }
-  if(cur.lat && !confirm("Ya hay un punto grabado. ¿Medir de nuevo y sustituirlo?")) return;
+  if(cur.lat){ if(!confirm("Ya hay un punto grabado. ¿Medir de nuevo y sustituirlo? La referencia catastral se volverá a consultar.")) return;
+    $("#rc").value=""; $("#rcLdt").value=""; $("#rcSt").textContent=""; }
   best=null; samples=[]; t0=Date.now(); $("#bGps").textContent="⏹ Parar y guardar el promedio"; $("#gpsOut").textContent="Buscando satélites… quédate quieto en el punto.";
   tick=setInterval(()=>{ if(samples.length) gpsApply(); },1000);
   watch=navigator.geolocation.watchPosition(p=>{ const c=p.coords;
@@ -471,7 +472,7 @@ $("#bShareGo").onclick=async()=>{ if(!shareFiles) return; const f=shareFiles;
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.4.0";
+const APP_VERSION="1.4.1";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
