@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#7a3b1e">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Hornos de teja · Campo</title>
 <style>
 :root{--c:#7a3b1e;--c2:#a65530;--bg:#f6f2ee;--tx:#222;--mu:#6b6460;--ok:#2e7d32;--wa:#b26a00;--er:#c62828}
@@ -49,6 +51,11 @@ textarea{min-height:70px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90%}
 .toast.on{opacity:1}
 .hide{display:none!important}
+.banner{background:#fff4d6;border-bottom:1px solid #e6c46a;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.banner.upd{background:#e3f2e5;border-color:#9ccc9f}
+.banner span{flex:1}
+.banner button{width:auto;margin:0;padding:8px 12px;font-size:14px}
+.ver{text-align:center;font-size:12px;color:var(--mu);margin:4px 0 20px}
 </style>
 </head>
 <body>
@@ -56,6 +63,8 @@ textarea{min-height:70px;resize:vertical}
   <h1 id="ttl">Hornos de teja · La Palma</h1>
   <button id="bList">Registros</button>
 </header>
+<div class="banner upd hide" id="updBar"><span>Hay una versión nueva de la app.</span><button class="btn" id="bUpd">Actualizar</button></div>
+<div class="banner hide" id="instBar"><span id="instTxt">Instala la app para usarla sin cobertura.</span><button class="btn" id="bInst">Instalar</button><button class="btn sec" id="bInstX">×</button></div>
 <main>
 
 <!-- ===== LISTA ===== -->
@@ -81,6 +90,7 @@ textarea{min-height:70px;resize:vertical}
     <p class="muted" id="resv"></p>
   </div>
   <p class="muted" style="text-align:center">Los datos se guardan en este navegador. Exporta a menudo y no borres los datos del navegador.</p>
+  <p class="ver" id="ver"></p>
 </section>
 
 <!-- ===== FICHA ===== -->
@@ -399,7 +409,30 @@ $("#fImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const t
 
 /* ---------- Arranque ---------- */
 openDB().then(()=>show("list")).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
-if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* ---------- Versión, actualizaciones e instalación ---------- */
+const APP_VERSION="1.1.0";
+let verMsg="";
+function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
+showVer();
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(reloading) return; reloading=true; location.reload(); });
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    const offer=w=>{ $("#updBar").classList.remove("hide"); $("#bUpd").onclick=()=>{ $("#bUpd").disabled=true; $("#bUpd").textContent="Actualizando…"; w.postMessage("SKIP_WAITING"); }; verMsg="hay una versión nueva"; showVer(); };
+    if(reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound",()=>{ const w=reg.installing; w.addEventListener("statechange",()=>{ if(w.state==="installed" && navigator.serviceWorker.controller) offer(w); }); });
+    const check=()=>{ if(!navigator.onLine){ verMsg="sin conexión, no se ha podido comprobar"; showVer(); return; }
+      reg.update().then(()=>{ if(!reg.waiting && !reg.installing){ verMsg="al día (comprobado "+new Date().toTimeString().slice(0,5)+")"; showVer(); } }).catch(()=>{ verMsg="no se ha podido comprobar"; showVer(); }); };
+    check(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") check(); }); window.addEventListener("online",check);
+  }).catch(()=>{});
+}
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; if(!standalone && !localStorage.instX){ $("#instBar").classList.remove("hide"); } });
+$("#bInst").onclick=async()=>{ if(deferredInstall){ deferredInstall.prompt(); const r=await deferredInstall.userChoice; deferredInstall=null; $("#instBar").classList.add("hide"); if(r.outcome==="accepted") toast("App instalada"); } else toast("En el menú del navegador elige «Añadir a pantalla de inicio»"); };
+$("#bInstX").onclick=()=>{ $("#instBar").classList.add("hide"); localStorage.instX=1; };
+window.addEventListener("appinstalled",()=>{ $("#instBar").classList.add("hide"); toast("App instalada"); });
+if(!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent) && !localStorage.instX){ $("#instTxt").textContent="Para instalarla: botón Compartir y «Añadir a pantalla de inicio»."; $("#bInst").classList.add("hide"); $("#instBar").classList.remove("hide"); }
 </script>
 </body>
 </html>
