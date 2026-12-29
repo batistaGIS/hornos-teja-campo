@@ -1,5 +1,5 @@
 // Service worker de la app de campo. Cambiar VERSION en cada publicación (igual que APP_VERSION en index.html).
-const VERSION="1.3.3";
+const VERSION="1.4.0";
 const C="hornos-teja-"+VERSION;
 const FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))));});
