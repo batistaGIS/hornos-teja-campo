@@ -150,7 +150,7 @@ textarea{min-height:70px;resize:vertical}
   </div>
 
   <label>Orientación (rumbo magnético, °)</label>
-  <p class="muted" style="margin:0">Pon el móvil plano, con la parte de arriba apuntando hacia donde mira la boca (o hacia donde cae la ladera), y pulsa «Fijar».</p>
+  <p class="muted" style="margin:0"><b>Boca:</b> ponte delante del horno, móvil plano con la punta hacia la boca, y pulsa «Fijar boca». La app guarda el sentido contrario, que es hacia donde mira la boca.<br><b>Ladera:</b> móvil plano con la punta hacia abajo de la pendiente y pulsa «Fijar ladera».</p>
   <div class="compass">
     <div class="dial"><b>N</b><i id="needle"></i></div>
     <div><div class="big" id="hdg">---°</div><div class="muted" id="hdgSt">Brújula apagada</div></div>
@@ -334,7 +334,9 @@ $("#bComp").addEventListener("click",async()=>{
   compOn=true; $("#bComp").textContent="Apagar brújula"; $("#hdgSt").textContent="Esperando al sensor…";
   setTimeout(()=>{ if(compOn&&heading==null) $("#hdgSt").textContent="Este móvil no da rumbo: escríbelo a mano"; },3000);
 });
-document.querySelectorAll(".fix").forEach(b=>b.addEventListener("click",()=>{ if(heading==null){toast("Activa antes la brújula");return;} $("#"+b.dataset.t).value=Math.round(heading)%360; toast("Rumbo fijado: "+(Math.round(heading)%360)+"°"); }));
+document.querySelectorAll(".fix").forEach(b=>b.addEventListener("click",()=>{ if(heading==null){toast("Activa antes la brújula");return;}
+  const boca=b.dataset.t==="oBoca"; const v=(Math.round(heading)+(boca?180:0))%360; $("#"+b.dataset.t).value=v;
+  toast(boca?`La boca mira al ${card(v)} (${v}°)`:`La ladera cae hacia el ${card(v)} (${v}°)`); }));
 
 /* ---------- Fotos ---------- */
 function resize(file,max=2000){ return new Promise((res)=>{ const img=new Image(); const u=URL.createObjectURL(file); img.onload=()=>{ let {width:w,height:h}=img; const s=Math.min(1,max/Math.max(w,h)); const c=document.createElement("canvas"); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>res(b||file),"image/jpeg",0.85); }; img.onerror=()=>{URL.revokeObjectURL(u);res(file);}; img.src=u; }); }
@@ -410,7 +412,7 @@ $("#fImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const t
 /* ---------- Arranque ---------- */
 openDB().then(()=>show("list")).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.1.0";
+const APP_VERSION="1.1.1";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
