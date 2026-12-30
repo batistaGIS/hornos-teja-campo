@@ -707,8 +707,11 @@ textarea{min-height:70px;resize:vertical}
 .thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .thumbs span{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;font-size:11px;padding:1px 5px;border-radius:6px}
 .thumbs button{position:absolute;right:3px;top:3px;border:0;background:#000a;color:#fff;border-radius:50%;width:24px;height:24px}
-.list .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
-.list .it:last-child{border:0}
+.list .sw{position:relative;overflow:hidden;border-bottom:1px solid #eee}
+.list .sw:last-child{border:0}
+.list .delbtn{position:absolute;left:0;top:0;bottom:0;width:96px;margin:0;border:0;border-radius:0;background:#c62828;color:#fff;font-weight:600}
+.list .it{position:relative;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;touch-action:pan-y;transition:transform .2s}
+.list .it.drag{transition:none}
 .list .it button{width:auto;margin:0;padding:8px 12px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90%}
 .toast.on{opacity:1}
@@ -1114,11 +1117,31 @@ frm.addEventListener("input",()=>dirty=true); frm.addEventListener("change",()=>
 /* ---------- Lista ---------- */
 async function renderList(){ const recs=(await getAll("rec")).sort((a,b)=>a.codigo.localeCompare(b.codigo,"es",{numeric:true}));
   $("#nReg").textContent=`(${recs.length})`;
-  $("#list").innerHTML=recs.length?recs.map(r=>`<div class="it"><div><b>${r.codigo}</b> ${esc(r.nombre||"")}<div class="muted">${r.municipio} · ${r.conservacion||"sin estado"} · ${r.fotos||0} fotos${r.rc_pendiente?" · RC pendiente":""}</div></div><button class="btn sec" data-id="${r.id}">Abrir</button></div>`).join(""):'<p class="muted">Todavía no hay registros.</p>';
-  $("#list").querySelectorAll("button").forEach(b=>b.onclick=()=>openForm(b.dataset.id));
+  $("#list").innerHTML=recs.length?recs.map(r=>`<div class="sw"><button class="delbtn" data-del="${r.id}">🗑 Eliminar</button><div class="it"><div><b>${r.codigo}</b> ${esc(r.nombre||"")}<div class="muted">${r.municipio} · ${r.conservacion||"sin estado"} · ${r.fotos||0} fotos${r.rc_pendiente?" · RC pendiente":""}</div></div><button class="btn sec" data-id="${r.id}">Abrir</button></div></div>`).join(""):'<p class="muted">Todavía no hay registros.</p>';
+  $("#list").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>openForm(b.dataset.id));
+  $("#list").querySelectorAll("button[data-del]").forEach(b=>b.onclick=()=>delRec(b.dataset.del));
+  $("#list").querySelectorAll(".it").forEach(swipe);
   const m=await get("meta","reservados"); reserved=m?m.v:[]; const ue=await get("meta","ultimoEnvio"); $("#ueTxt").textContent=ue?"Último envío: "+new Date(ue.v).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Deslizar un registro hacia la derecha muestra «Eliminar» */
+const OPEN=96; let openIt=null;
+function closeSwipe(except){ if(openIt&&openIt!==except){ openIt.style.transform=""; openIt=null; } }
+function swipe(it){ let x0=null,y0=0,dx=0,base=0,moving=false;
+  it.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse"&&e.button!==0) return; x0=e.clientX; y0=e.clientY; dx=0; moving=false; base=openIt===it?OPEN:0; closeSwipe(it); });
+  it.addEventListener("pointermove",e=>{ if(x0===null) return; dx=e.clientX-x0;
+    if(!moving){ if(Math.abs(dx)<10) return; if(Math.abs(e.clientY-y0)>Math.abs(dx)){ x0=null; return; } moving=true; it.classList.add("drag"); try{it.setPointerCapture(e.pointerId);}catch(_){} }
+    it.style.transform=`translateX(${Math.max(0,Math.min(OPEN+30,base+dx))}px)`; });
+  const end=()=>{ if(x0===null) return; x0=null; it.classList.remove("drag"); if(!moving) return;
+    if(base+dx>OPEN/2){ it.style.transform=`translateX(${OPEN}px)`; openIt=it; } else { it.style.transform=""; if(openIt===it) openIt=null; }
+    it._moved=true; setTimeout(()=>it._moved=false,50); };
+  it.addEventListener("pointerup",end); it.addEventListener("pointercancel",end);
+  it.addEventListener("click",e=>{ if(it._moved){ e.stopPropagation(); e.preventDefault(); } },true); }
+document.addEventListener("pointerdown",e=>{ if(openIt && !e.target.closest(".sw")) closeSwipe(); });
+async function delRec(id){ const r=await get("rec",id); if(!r) return;
+  if(!confirm(`¿Eliminar ${r.codigo}${r.nombre?" ("+r.nombre+")":""} y sus fotos? No se puede deshacer.`)){ closeSwipe(); return; }
+  for(const f of (await getAll("foto")).filter(f=>f.rec===id)) await del("foto",f.id); await del("rec",id); openIt=null; toast("Eliminado "+r.codigo); renderList(); }
 
 /* ---------- CSV ---------- */
 const csvCell=v=>{ v=v==null?"":String(v); return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
@@ -1227,7 +1250,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.6.2";
+const APP_VERSION="1.7.0";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
