@@ -715,7 +715,8 @@ textarea{min-height:70px;resize:vertical}
 .hide{display:none!important}
 .leaflet-control-layers-toggle{background-image:none!important;width:auto!important;height:auto!important;padding:6px 10px;font:600 13px system-ui;color:#333;text-decoration:none}
 .leaflet-control-layers-toggle::after{content:"Capas"}
-header{z-index:1000!important}
+header{z-index:2000!important}
+.banner{position:relative;z-index:1999}
 #map{height:320px;border-radius:10px;margin-top:10px;border:1px solid #ccc}
 .pt{width:22px;height:22px;border-radius:50%;background:#d32f2f;border:3px solid #fff;box-shadow:0 0 0 2px #d32f2f,0 2px 6px #0008}
 .maptools{display:flex;gap:6px;flex-wrap:wrap}.maptools .btn{flex:1;min-width:140px;font-size:14px;padding:10px}
@@ -1226,7 +1227,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.6.1";
+const APP_VERSION="1.6.2";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
