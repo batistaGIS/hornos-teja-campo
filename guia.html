@@ -109,13 +109,21 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
 
 <section id="fotos">
   <h2>5. Fotos</h2>
-  <p><b>Hacer foto</b> abre la cámara; <b>De la galería</b> coge fotos ya hechas. Se reducen a 1600 px para no llenar el móvil y se nombran con el código del horno: <code>GAR-01_01.jpg</code>, <code>GAR-01_02.jpg</code>… La × de cada miniatura la quita.</p>
+  <p>Cada ficha tiene cuatro fotos fijas: <b>General</b>, <b>Boca</b>, <b>Interior</b> y <b>Entorno</b>, y debajo <b>Otras fotos</b> para lo que haga falta.</p>
+  <ul>
+    <li><b>Hacer foto</b> abre la cámara; <b>Galería</b> coge una ya hecha. <b>Repetir</b> sustituye la foto de ese apartado.</li>
+    <li><b>Siempre en horizontal.</b> Si una foto sale en vertical, la app avisa y ofrece <b>Recortar a horizontal</b> (4:3).</li>
+    <li><b>Rumbo:</b> al pulsar la cámara se activa la brújula y se guarda hacia dónde apunta el móvil, p. ej. <code>135° SE</code>. Con 🧭 se vuelve a medir: apunta con el móvil como al hacer la foto y púlsalo. También se puede escribir a mano.</li>
+    <li><b>Pie de foto:</b> una frase corta que irá debajo de la foto en la ficha.</li>
+    <li><b>No existe:</b> si una parte del horno ya no está (por ejemplo, el interior), márcalo. En la ficha saldrá una imagen genérica que lo indica. Al guardar, la app avisa de las fotos fijas que faltan.</li>
+  </ul>
+  <p>Las fotos se reducen a 1600 px y se nombran con el código, el número y el tipo: <code>GAR-01_01_general.jpg</code>, <code>GAR-01_02_boca.jpg</code>… Los pies y rumbos van en un segundo CSV, <code>hornos_teja_fotos_….csv</code>.</p>
 </section>
 
 <section id="exportar">
   <h2>6. Enviar los datos</h2>
   <ul>
-    <li><b>Enviar a OneDrive:</b> prepara el CSV y las fotos; después pulsa <b>Compartir ahora</b>, elige OneDrive y la carpeta <b>02_Inv_Tejas › datos_campo</b>. Necesita la app de OneDrive instalada.</li>
+    <li><b>Enviar a OneDrive:</b> prepara los dos CSV (datos y fotos) y las fotos; después pulsa <b>Compartir ahora</b>, elige OneDrive y la carpeta <b>02_Inv_Tejas › datos_campo</b>. Necesita la app de OneDrive instalada.</li>
     <li><b>Descargar ZIP:</b> guarda en el móvil un ZIP con el CSV y las fotos por carpetas.</li>
     <li><b>Exportar solo CSV.</b></li>
   </ul>
@@ -133,7 +141,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
   <ul>
     <li>Abre la app con cobertura antes de salir para que compruebe si hay actualización.</li>
     <li>GPS: espera al menos un minuto quieto; mejor a cielo abierto, lejos de paredes.</li>
-    <li>Haz una foto general, una de la boca, una del interior y una del entorno.</li>
+    <li>Completa las cuatro fotos fijas o marca «No existe»; así todas las fichas quedan iguales.</li>
     <li>Si hay informante, anota nombre y fecha en «Fuentes orales».</li>
   </ul>
 </section>
