@@ -67,7 +67,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
     <li><b>Referencia catastral automática:</b> con cobertura se consulta sola al Catastro. Sin cobertura queda como <i>RC pendiente</i> y se completa en cuanto hay señal. Botón <b>Consultar Catastro</b> para repetirla.</li>
     <li><b>Volver a la lista:</b> con la flecha atrás del móvil o «Volver sin guardar». Si hay cambios sin guardar, avisa.</li>
     <li>Para editar una ficha, ábrela desde la lista.</li>
-    <li><b>Eliminar un registro:</b> en la lista, desliza el registro con el dedo hacia la derecha y pulsa <b>Eliminar</b> (pide confirmación).</li>
+    <li><b>Eliminar un registro:</b> en la lista, desliza el registro con el dedo hacia la derecha y pulsa <b>Eliminar</b> (pide confirmación). Solo se borra del móvil: lo ya enviado a OneDrive o cargado en ArcGIS se mantiene.</li>
   </ul>
 </section>
 
@@ -79,7 +79,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
     <li>Pulsa <b>Parar y guardar el promedio</b>.</li>
   </ol>
   <p>Verás el número de lecturas, la <b>dispersión real</b> en metros y las coordenadas en REGCAN95 UTM 28N (EPSG:4083).</p>
-  <div class="tip">El «±3 m» que da el móvil por sí solo es optimista: entre casas o en barrancos puede saltar 20–30 m. Por eso conviene esperar y promediar.</div>
+  <div class="tip">El «±3 m» que da el móvil por sí solo es optimista: entre casas o en barrancos puede saltar 20–30 m. Por eso conviene esperar y promediar. La dispersión indica lo estable que ha sido la medición, no el error real: cuenta con 1–3 m a cielo abierto y más junto a paredes o en barrancos. Si el horno se distingue en la ortofoto, ajusta el punto en el mapa.</div>
 </section>
 
 <section id="mapa">
@@ -115,7 +115,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
 <section id="exportar">
   <h2>6. Enviar los datos</h2>
   <ul>
-    <li><b>Enviar a OneDrive:</b> prepara el CSV y las fotos; después pulsa <b>Compartir ahora</b>, elige OneDrive y la carpeta del proyecto. Necesita la app de OneDrive instalada.</li>
+    <li><b>Enviar a OneDrive:</b> prepara el CSV y las fotos; después pulsa <b>Compartir ahora</b>, elige OneDrive y la carpeta <b>02_Inv_Tejas › datos_campo</b>. Necesita la app de OneDrive instalada.</li>
     <li><b>Descargar ZIP:</b> guarda en el móvil un ZIP con el CSV y las fotos por carpetas.</li>
     <li><b>Exportar solo CSV.</b></li>
   </ul>
