@@ -996,7 +996,7 @@ function show(v){ if(v==="form"){ dirty=false; if(!(history.state&&history.state
 
 async function openForm(id){
   photos.forEach(p=>URL.revokeObjectURL(p.url)); photos=[];
-  if(id){ cur=await get("rec",id); fillForm(cur); const fs=(await getAll("foto")).filter(f=>f.rec===id).sort((a,b)=>a.n-b.n); photos=fs.map(f=>({...f,url:URL.createObjectURL(f.blob)})); let k=Math.max(4,...photos.filter(p=>p.tipo).map(p=>p.n)); photos.forEach(p=>{ if(!p.tipo){ p.tipo="otra"; if(p.n<=4){ p.n=++k; p.edit=true; } } }); $("#bDel").classList.remove("hide"); }
+  if(id){ cur=await get("rec",id); fillForm(cur); const fs=(await getAll("foto")).filter(f=>f.rec===id).sort((a,b)=>a.n-b.n); photos=fs.map(f=>({...f,url:URL.createObjectURL(f.blob)})); let k=Math.max(4,...photos.filter(p=>p.tipo).map(p=>p.n)); photos.forEach(p=>{ if(p.pieManual===undefined) p.pieManual=!!p.pie; if(!p.tipo){ p.tipo="otra"; if(p.n<=4){ p.n=++k; p.edit=true; } } }); $("#bDel").classList.remove("hide"); }
   else { cur={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(), codigo:"", nuevo:true}; frm.reset(); frm.querySelectorAll("input").forEach(e=>e._was=false);
     $("#fecha").value=new Date().toISOString().slice(0,10); const a=await get("meta","autor"); if(a) $("#autor").value=a.v; $("#bDel").classList.add("hide"); }
   $("#rcSt").textContent=cur.rc_pendiente?"Pendiente: se consultará al Catastro con cobertura.":"";
@@ -1117,7 +1117,7 @@ $("#bComp").addEventListener("click",async()=>{
   setTimeout(()=>{ if(compOn&&heading==null) $("#hdgSt").textContent="Este móvil no da rumbo: escríbelo a mano"; },3000);
 });
 document.querySelectorAll(".fix").forEach(b=>b.addEventListener("click",()=>{ if(heading==null){toast("Activa antes la brújula");return;}
-  const boca=b.dataset.t==="oBoca"; const v=(Math.round(heading)+(boca?180:0))%360; $("#"+b.dataset.t).value=v;
+  const boca=b.dataset.t==="oBoca"; const v=(Math.round(heading)+(boca?180:0))%360; $("#"+b.dataset.t).value=v; if(boca) refreshAutoPies();
   toast(boca?`La boca mira al ${card(v)} (${v}°)`:`La ladera cae hacia el ${card(v)} (${v}°)`); }));
 
 /* ---------- Fotos ---------- */
@@ -1127,9 +1127,21 @@ const NFIX={general:1,boca:2,interior:3,entorno:4};
 const pad2=n=>String(n).padStart(2,"0");
 const fotoName=(cod,f)=>`${cod}_${pad2(f.n)}_${f.tipo||"otra"}.jpg`;
 let camTipo=null, camRumbo=null;
+const CARDL={N:"norte",NE:"noreste",E:"este",SE:"sureste",S:"sur",SO:"suroeste",O:"oeste",NO:"noroeste"};
+const SIN_RUMBO=new Set(["boca","interior"]);              // boca: usa la orientación del apartado 2
+function bocaVal(r){ const v=String((r&&r.orient_boca)!=null?r.orient_boca:"").trim(); return v===""?null:(+v)%360; }
+function autoPie(r,f){ const cod=(r&&r.codigo)||"—";
+  if(f.tipo==="general") return `Estado actual del horno ${cod}`;
+  if(f.tipo==="boca"){ const v=bocaVal(r); return v==null?"El horno presenta su boca con una orientación (sin medir)":`El horno presenta su boca con una orientación ${v}° ${card(v)}`; }
+  if(f.tipo==="interior") return "Detalle del interior del horno";
+  if(f.tipo==="entorno"){ const v=f.rumbo===""||f.rumbo==null?null:+f.rumbo; return v==null?"Vista general del horno":`Vista general del horno mirando hacia el ${CARDL[card(v)]}`; }
+  return ""; }
+const pieDe=(r,f)=>f.pieManual?(f.pie||""):autoPie(r,f);
+const rumboDe=(r,f)=>f.tipo==="boca"?bocaVal(r):f.tipo==="interior"?null:(f.rumbo===""||f.rumbo==null?null:+f.rumbo);
+const formRec=()=>({...cur,orient_boca:$("#oBoca").value,codigo:cur.codigo||$("#code").textContent});
 function noEx(){ return ($("#noEx").value||"").split(";").filter(Boolean); }
 async function startCam(tipo,gal){ camTipo=tipo; camRumbo=null;
-  if(!gal){ if(await ensureComp()) { await new Promise(r=>setTimeout(r,350)); camRumbo=camHeading(); }
+  if(!gal && !SIN_RUMBO.has(tipo)){ if(await ensureComp()) { await new Promise(r=>setTimeout(r,350)); camRumbo=camHeading(); }
   }
   (gal?$("#fGal"):$("#fFoto")).click(); }
 document.addEventListener("click",e=>{ const c=e.target.closest("[data-cam],[data-gal]"); if(!c||!c.closest("#vForm")) return; startCam(c.dataset.cam||c.dataset.gal, !!c.dataset.gal); });
@@ -1137,16 +1149,16 @@ async function addPhoto(file){ if(!file||!camTipo) return; const b=await resize(
   let n; if(camTipo==="otra") n=Math.max(4,...photos.map(p=>p.n))+1;
   else { n=NFIX[camTipo]; const old=photos.find(p=>p.tipo===camTipo); if(old){ (cur._borrar=cur._borrar||[]).push(old.id); URL.revokeObjectURL(old.url); photos=photos.filter(p=>p!==old); }
     const ne=noEx().filter(t=>t!==camTipo); $("#noEx").value=ne.join(";"); }
-  const pie=(photos.find(p=>p.tipo===camTipo)||{}).pie||"";
-  photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,tipo:camTipo,pie,rumbo:camRumbo==null?"":camRumbo,vertical:dim.h>dim.w,blob:b,url:URL.createObjectURL(b),nuevo:true});
+  const prev=photos.find(p=>p.tipo===camTipo)||{};
+  photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,tipo:camTipo,pie:prev.pieManual?prev.pie:"",pieManual:!!prev.pieManual,rumbo:camRumbo==null?"":camRumbo,vertical:dim.h>dim.w,blob:b,url:URL.createObjectURL(b),nuevo:true});
   dirty=true; renderThumbs(); }
 $("#fFoto").onchange=e=>{addPhoto(e.target.files[0]);e.target.value="";}; $("#fGal").onchange=e=>{addPhoto(e.target.files[0]);e.target.value="";};
 function cropLandscape(p){ return new Promise(res=>{ const i=new Image(); i.onload=()=>{ const w=i.width, h=Math.round(w*3/4), c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(i,0,Math.round((i.height-h)/2),w,h,0,0,w,h); c.toBlob(b=>res(b),"image/jpeg",0.8); }; i.src=p.url; }); }
 function slotHTML(p,tipo,label,off){
   const img=p?`<img src="${p.url}" alt="">`:`<div class="empty">${off?"No existe":"Sin foto"}</div>`;
-  const meta=p?`<div class="meta"><input type="text" placeholder="Pie de foto" value="${esc(p.pie||"")}" data-pie="${p.id}">
-      <div class="rr"><input type="text" inputmode="numeric" placeholder="Rumbo (°)" value="${esc(rumboTxt(p.rumbo))}" data-rumbo="${p.id}"><button type="button" class="btn sec" data-mr="${p.id}" title="Medir rumbo apuntando con el móvil">🧭</button></div>
-</div>`:"<div class='meta'></div>";
+  const auto=p?autoPie(formRec(),p):"";
+  const rumbo=!p?"":tipo==="boca"?`<p class="muted" style="margin:0;font-size:12px">Orientación: la de la boca (apartado 2)</p>`:tipo==="interior"?"":`<div class="rr"><input type="text" inputmode="numeric" placeholder="Rumbo (°)" value="${esc(rumboTxt(p.rumbo))}" data-rumbo="${p.id}"><button type="button" class="btn sec" data-mr="${p.id}" title="Medir rumbo apuntando con el móvil">🧭</button></div>`;
+  const meta=p?`<div class="meta"><input type="text" placeholder="${esc(auto||"Pie de foto")}" value="${esc(p.pieManual?p.pie:auto)}" data-pie="${p.id}">${rumbo}</div>`:"<div class='meta'></div>";
   const acts=off?"":`<div class="acts"><button type="button" class="btn sec" data-cam="${tipo}">📷 ${p?"Repetir":"Hacer foto"}</button><button type="button" class="btn sec" data-gal="${tipo}">Galería</button>${p?`<button type="button" class="btn sec" data-rm="${p.id}">Quitar</button>`:""}</div>`;
   const chk=tipo==="otra"?"":`<label><input type="checkbox" data-noex="${tipo}" ${off?"checked":""}> No existe</label>`;
   return `<div class="slot${off?" off":""}"><h4><span>${label}${p?" · "+pad2(p.n):""}</span>${chk}</h4><div class="ph">${img}${meta}</div>${acts}</div>`; }
@@ -1155,10 +1167,13 @@ function renderThumbs(){ const ne=noEx();
   $("#otras").innerHTML=photos.filter(p=>!NFIX[p.tipo]).sort((a,b)=>a.n-b.n).map(p=>slotHTML(p,"otra","Otra",false)).join("")||'<p class="muted" style="margin:4px 0">Ninguna.</p>'; }
 const ph=id=>photos.find(p=>p.id===id);
 $("#vForm").addEventListener("input",e=>{ const t=e.target;
-  if(t.dataset.pie){ ph(t.dataset.pie).pie=t.value; ph(t.dataset.pie).edit=true; }
-  if(t.dataset.rumbo){ const m=t.value.match(/\d{1,3}/); const p=ph(t.dataset.rumbo); p.rumbo=m?Math.min(359,+m[0]):""; p.edit=true; } });
+  if(t.dataset.pie){ const p=ph(t.dataset.pie); p.pie=t.value; p.pieManual=t.value.trim()!==""; p.edit=true; }
+  if(t.dataset.rumbo){ const m=t.value.match(/\d{1,3}/); const p=ph(t.dataset.rumbo); p.rumbo=m?Math.min(359,+m[0]):""; p.edit=true; refreshAutoPies(); }
+  if(t.id==="oBoca") refreshAutoPies(); });
+function refreshAutoPies(){ const r=formRec(); document.querySelectorAll("[data-pie]").forEach(i=>{ const p=ph(i.dataset.pie); if(p&&!p.pieManual&&document.activeElement!==i){ i.value=autoPie(r,p); i.placeholder=i.value||"Pie de foto"; } }); }
 $("#vForm").addEventListener("change",e=>{ const t=e.target;
   if(t.dataset.rumbo){ t.value=rumboTxt(ph(t.dataset.rumbo).rumbo); }
+  if(t.dataset.pie && !ph(t.dataset.pie).pieManual) refreshAutoPies();
   if(t.dataset.noex){ const set=new Set(noEx()); t.checked?set.add(t.dataset.noex):set.delete(t.dataset.noex); $("#noEx").value=[...set].join(";"); dirty=true; renderThumbs(); } });
 $("#vForm").addEventListener("click",async e=>{ const t=e.target.closest("[data-mr],[data-rm],[data-crop]"); if(!t) return;
   if(t.dataset.mr){ if(!await ensureComp()){ toast("Sin permiso para la brújula"); return; } await new Promise(r=>setTimeout(r,400)); const v=camHeading(); if(v==null){ toast("La brújula no da rumbo: escríbelo a mano"); return; }
@@ -1173,7 +1188,7 @@ frm.addEventListener("submit",async e=>{ e.preventDefault();
   const used=await usedCodes(cur.id); if(used.has(cur.codigo)){ cur.codigo=await nextCode(o.municipio,cur.id); toast("El código ya existía; nuevo código: "+cur.codigo); }
   const now=new Date().toISOString(); const borrar=cur._borrar||[];
   const rec={...cur,...o,codigo:cur.codigo,fotos:photos.length,modificado:now,creado:cur.creado||now}; delete rec.nuevo; delete rec._borrar; if(rec.lat && !rec.ref_catastral && !rec.catastro_ldt) rec.rc_pendiente=1; else delete rec.rc_pendiente;
-  await put("rec",rec); for(const id of borrar) await del("foto",id); for(const p of photos) if(p.nuevo||p.edit) await put("foto",{id:p.id,rec:p.rec,n:p.n,tipo:p.tipo,pie:p.pie||"",rumbo:p.rumbo==null?"":p.rumbo,vertical:!!p.vertical,blob:p.blob});
+  await put("rec",rec); for(const id of borrar) await del("foto",id); for(const p of photos) if(p.nuevo||p.edit) await put("foto",{id:p.id,rec:p.rec,n:p.n,tipo:p.tipo,pie:p.pieManual?(p.pie||""):"",pieManual:!!p.pieManual,rumbo:p.rumbo==null?"":p.rumbo,vertical:!!p.vertical,blob:p.blob});
   const falta=TIPOS.filter(([t])=>!photos.find(p=>p.tipo===t)&&!noEx().includes(t)).map(([,l])=>l.toLowerCase());
   if(o.autor) await put("meta",{k:"autor",v:o.autor});
   toast("Guardado "+rec.codigo+(falta.length?` · faltan fotos: ${falta.join(", ")}`:"")); goList(); syncRC(); });
@@ -1222,8 +1237,8 @@ async function buildCSV(){ const recs=(await getAll("rec")).sort((a,b)=>a.codigo
   return "\ufeff"+FIELDS.join(";")+"\r\n"+rows.join("\r\n")+"\r\n"; }
 const FFIELDS=["codigo","archivo","num","tipo","pie","rumbo_grados","rumbo_cardinal"];
 async function buildFotosCSV(){ const recs=await getAll("rec"), fotos=await getAll("foto"); const byId=Object.fromEntries(recs.map(r=>[r.id,r])); const rows=[];
-  for(const f of fotos.sort((a,b)=>a.n-b.n)){ const r=byId[f.rec]; if(!r) continue; const v=f.rumbo===""||f.rumbo==null?"":+f.rumbo;
-    rows.push([r.codigo,fotoName(r.codigo,f),f.n,f.tipo||"otra",f.pie||"",v,v===""?"":card(v)]); }
+  for(const f of fotos.sort((a,b)=>a.n-b.n)){ const r=byId[f.rec]; if(!r) continue; const rv=rumboDe(r,f), v=rv==null?"":rv;
+    rows.push([r.codigo,fotoName(r.codigo,f),f.n,f.tipo||"otra",pieDe(r,f),v,v===""?"":card(v)]); }
   for(const r of recs) for(const t of (r.fotos_no_existe||"").split(";").filter(Boolean)) rows.push([r.codigo,"",NFIX[t]||"",t,"No existe","",""]);
   rows.sort((x,y)=>x[0].localeCompare(y[0],"es",{numeric:true})||x[2]-y[2]);
   return "\ufeff"+FFIELDS.join(";")+"\r\n"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n")+"\r\n"; }
@@ -1327,7 +1342,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.8.1";
+const APP_VERSION="1.9.0";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
