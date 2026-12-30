@@ -1353,7 +1353,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.9.2";
+const APP_VERSION="1.9.3";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
