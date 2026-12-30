@@ -892,7 +892,7 @@ header{z-index:2000!important}
 
 <div class="card">
   <h2>4. Fotografías y observaciones</h2>
-  <p class="muted" style="margin:0 0 6px">Haz las fotos con el móvil en <b>horizontal</b>. El rumbo se toma de la brújula al pulsar la cámara (se activa sola); con «🧭» lo vuelves a medir apuntando con el móvil. Si una parte ya no existe, márcala y la ficha pondrá una imagen genérica.</p>
+  <p class="muted" style="margin:0 0 6px">El rumbo se toma de la brújula al pulsar la cámara (se activa sola); con «🧭» lo vuelves a medir apuntando con el móvil. Si una parte ya no existe, márcala y la ficha pondrá una imagen genérica.</p>
   <input type="file" id="fFoto" accept="image/*" capture="environment" class="hide">
   <input type="file" id="fGal" accept="image/*" class="hide">
   <input type="hidden" name="fotos_no_existe" id="noEx">
@@ -1130,7 +1130,7 @@ let camTipo=null, camRumbo=null;
 function noEx(){ return ($("#noEx").value||"").split(";").filter(Boolean); }
 async function startCam(tipo,gal){ camTipo=tipo; camRumbo=null;
   if(!gal){ if(await ensureComp()) { await new Promise(r=>setTimeout(r,350)); camRumbo=camHeading(); }
-    if(screen.orientation && /portrait/.test(screen.orientation.type)) toast("Gira el móvil en horizontal para la foto"); }
+  }
   (gal?$("#fGal"):$("#fFoto")).click(); }
 document.addEventListener("click",e=>{ const c=e.target.closest("[data-cam],[data-gal]"); if(!c||!c.closest("#vForm")) return; startCam(c.dataset.cam||c.dataset.gal, !!c.dataset.gal); });
 async function addPhoto(file){ if(!file||!camTipo) return; const b=await resize(file); const dim=await new Promise(r=>{ const i=new Image(); i.onload=()=>{r({w:i.width,h:i.height});URL.revokeObjectURL(i.src);}; i.src=URL.createObjectURL(b); });
@@ -1139,7 +1139,6 @@ async function addPhoto(file){ if(!file||!camTipo) return; const b=await resize(
     const ne=noEx().filter(t=>t!==camTipo); $("#noEx").value=ne.join(";"); }
   const pie=(photos.find(p=>p.tipo===camTipo)||{}).pie||"";
   photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,tipo:camTipo,pie,rumbo:camRumbo==null?"":camRumbo,vertical:dim.h>dim.w,blob:b,url:URL.createObjectURL(b),nuevo:true});
-  if(dim.h>dim.w) toast("La foto ha salido en vertical. Puedes repetirla o recortarla a horizontal.");
   dirty=true; renderThumbs(); }
 $("#fFoto").onchange=e=>{addPhoto(e.target.files[0]);e.target.value="";}; $("#fGal").onchange=e=>{addPhoto(e.target.files[0]);e.target.value="";};
 function cropLandscape(p){ return new Promise(res=>{ const i=new Image(); i.onload=()=>{ const w=i.width, h=Math.round(w*3/4), c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(i,0,Math.round((i.height-h)/2),w,h,0,0,w,h); c.toBlob(b=>res(b),"image/jpeg",0.8); }; i.src=p.url; }); }
@@ -1147,7 +1146,7 @@ function slotHTML(p,tipo,label,off){
   const img=p?`<img src="${p.url}" alt="">`:`<div class="empty">${off?"No existe":"Sin foto"}</div>`;
   const meta=p?`<div class="meta"><input type="text" placeholder="Pie de foto" value="${esc(p.pie||"")}" data-pie="${p.id}">
       <div class="rr"><input type="text" inputmode="numeric" placeholder="Rumbo (°)" value="${esc(rumboTxt(p.rumbo))}" data-rumbo="${p.id}"><button type="button" class="btn sec" data-mr="${p.id}" title="Medir rumbo apuntando con el móvil">🧭</button></div>
-      ${p.vertical?`<p class="warn">⚠ Foto en vertical <button type="button" class="btn sec" data-crop="${p.id}" style="width:auto;margin:0;padding:3px 8px">Recortar a horizontal</button></p>`:""}</div>`:"<div class='meta'></div>";
+</div>`:"<div class='meta'></div>";
   const acts=off?"":`<div class="acts"><button type="button" class="btn sec" data-cam="${tipo}">📷 ${p?"Repetir":"Hacer foto"}</button><button type="button" class="btn sec" data-gal="${tipo}">Galería</button>${p?`<button type="button" class="btn sec" data-rm="${p.id}">Quitar</button>`:""}</div>`;
   const chk=tipo==="otra"?"":`<label><input type="checkbox" data-noex="${tipo}" ${off?"checked":""}> No existe</label>`;
   return `<div class="slot${off?" off":""}"><h4><span>${label}${p?" · "+pad2(p.n):""}</span>${chk}</h4><div class="ph">${img}${meta}</div>${acts}</div>`; }
@@ -1221,11 +1220,11 @@ async function buildCSV(){ const recs=(await getAll("rec")).sort((a,b)=>a.codigo
   const rows=recs.map(r=>{ const fs=fotos.filter(f=>f.rec===r.id).sort((a,b)=>a.n-b.n).map(f=>fotoName(r.codigo,f));
     return FIELDS.map(k=>csvCell(k==="fotos"?fs.join(" | "):r[k])).join(";"); });
   return "\ufeff"+FIELDS.join(";")+"\r\n"+rows.join("\r\n")+"\r\n"; }
-const FFIELDS=["codigo","archivo","num","tipo","pie","rumbo_grados","rumbo_cardinal","horizontal"];
+const FFIELDS=["codigo","archivo","num","tipo","pie","rumbo_grados","rumbo_cardinal"];
 async function buildFotosCSV(){ const recs=await getAll("rec"), fotos=await getAll("foto"); const byId=Object.fromEntries(recs.map(r=>[r.id,r])); const rows=[];
   for(const f of fotos.sort((a,b)=>a.n-b.n)){ const r=byId[f.rec]; if(!r) continue; const v=f.rumbo===""||f.rumbo==null?"":+f.rumbo;
-    rows.push([r.codigo,fotoName(r.codigo,f),f.n,f.tipo||"otra",f.pie||"",v,v===""?"":card(v),f.vertical?"no":"si"]); }
-  for(const r of recs) for(const t of (r.fotos_no_existe||"").split(";").filter(Boolean)) rows.push([r.codigo,"",NFIX[t]||"",t,"No existe","","",""]);
+    rows.push([r.codigo,fotoName(r.codigo,f),f.n,f.tipo||"otra",f.pie||"",v,v===""?"":card(v)]); }
+  for(const r of recs) for(const t of (r.fotos_no_existe||"").split(";").filter(Boolean)) rows.push([r.codigo,"",NFIX[t]||"",t,"No existe","",""]);
   rows.sort((x,y)=>x[0].localeCompare(y[0],"es",{numeric:true})||x[2]-y[2]);
   return "\ufeff"+FFIELDS.join(";")+"\r\n"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n")+"\r\n"; }
 const stamp=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,"").replace(/^(\d{8})/,"$1_");
@@ -1328,7 +1327,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.8.0";
+const APP_VERSION="1.8.1";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
