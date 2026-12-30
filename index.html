@@ -1172,13 +1172,14 @@ function slotHTML(p,tipo,label,off){
   const acts=off?"":`<div class="acts"><button type="button" class="btn sec" data-cam="${tipo}">📷 ${p?"Repetir":"Hacer foto"}</button><button type="button" class="btn sec" data-gal="${tipo}">Galería</button>${p?`<button type="button" class="btn sec" data-rm="${p.id}">Quitar</button>`:""}</div>`;
   const chk=tipo==="otra"?"":`<label><input type="checkbox" data-noex="${tipo}" ${off?"checked":""}> No existe</label>`;
   return `<div class="slot${off?" off":""}"><h4><span>${label}${p?" · "+pad2(p.n):""}</span>${chk}</h4><div class="ph">${img}${meta}</div>${acts}</div>`; }
-function renderThumbs(){ const ne=noEx();
+function renderThumbs(){ const _ae=document.activeElement, _fid=_ae&&_ae.dataset?(_ae.dataset.pie?["pie",_ae.dataset.pie]:_ae.dataset.rumbo?["rumbo",_ae.dataset.rumbo]:null):null, _sel=_fid?_ae.selectionStart:0; try{ renderThumbs_(); } finally { if(_fid){ const el=document.querySelector(`[data-${_fid[0]}="${_fid[1]}"]`); if(el){ el.focus(); try{el.setSelectionRange(_sel,_sel);}catch(e){} } } } }
+function renderThumbs_(){ const ne=noEx();
   $("#slots").innerHTML=TIPOS.map(([t,l])=>slotHTML(photos.find(p=>p.tipo===t),t,l,ne.includes(t)&&!photos.find(p=>p.tipo===t))).join("");
   $("#otras").innerHTML=photos.filter(p=>!NFIX[p.tipo]).sort((a,b)=>a.n-b.n).map(p=>slotHTML(p,"otra","Otra",false)).join("")||'<p class="muted" style="margin:4px 0">Ninguna.</p>'; }
 const ph=id=>photos.find(p=>p.id===id);
 $("#vForm").addEventListener("input",e=>{ const t=e.target;
-  if(t.dataset.pie){ const p=ph(t.dataset.pie); p.pie=t.value; p.pieManual=t.value.trim()!==""; p.edit=true; }
-  if(t.dataset.rumbo){ const m=t.value.match(/\d{1,3}/); const p=ph(t.dataset.rumbo); p.rumbo=m?Math.min(359,+m[0]):""; p.edit=true; refreshAutoPies(); }
+  if(t.dataset.pie){ const p=ph(t.dataset.pie); if(!p) return; p.pie=t.value; p.pieManual=t.value.trim()!==""; p.edit=true; dirty=true; }
+  if(t.dataset.rumbo){ const m=t.value.match(/\d{1,3}/); const p=ph(t.dataset.rumbo); if(!p) return; p.rumbo=m?Math.min(359,+m[0]):""; p.edit=true; dirty=true; refreshAutoPies(); }
   if(t.id==="oBoca") refreshAutoPies(); });
 function refreshAutoPies(){ const r=formRec(); document.querySelectorAll("[data-pie]").forEach(i=>{ const p=ph(i.dataset.pie); if(p&&!p.pieManual&&document.activeElement!==i){ i.value=autoPie(r,p); i.placeholder=i.value||"Pie de foto"; } }); }
 $("#vForm").addEventListener("change",e=>{ const t=e.target;
@@ -1360,7 +1361,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.9.4";
+const APP_VERSION="1.9.5";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
