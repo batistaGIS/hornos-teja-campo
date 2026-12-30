@@ -86,6 +86,7 @@ textarea{min-height:70px;resize:vertical}
     <p class="muted">«Enviar a OneDrive» prepara el CSV y las fotos; después pulsa «Compartir ahora», elige OneDrive y la carpeta 0_PROYECTOS/02_Inv_Tejas/datos_campo. Necesita la app de OneDrive instalada.<br>El CSV usa punto y coma (;) y codificación UTF-8, coordenadas en REGCAN95 UTM 28N (EPSG:4083). Las fotos se nombran con el código del horno (GAR-01_01.jpg…).</p>
   </div>
   <p class="muted" style="text-align:center">Los datos se guardan en este navegador. Exporta a menudo y no borres los datos del navegador.</p>
+  <p class="ver"><a href="guia.html" style="color:var(--c)">Guía de uso</a></p>
   <p class="ver" id="ver"></p>
 </section>
 
@@ -481,7 +482,7 @@ $("#bShareGo").onclick=async()=>{ if(!shareFiles) return; const f=shareFiles;
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.5.0";
+const APP_VERSION="1.5.1";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();

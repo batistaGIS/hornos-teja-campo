@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a3b1e">
+<link rel="icon" href="icon-192.png">
+<title>Guía · App de campo Hornos de teja</title>
+<style>
+:root{--c:#7a3b1e;--bg:#f6f2ee;--tx:#222;--mu:#6b6460}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--c);color:#fff;padding:22px 18px}
+header h1{margin:0;font-size:22px}
+header p{margin:6px 0 0;opacity:.9;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:14px}
+section{background:#fff;border-radius:12px;padding:16px 18px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+h2{font-size:17px;color:var(--c);margin:0 0 8px}
+ol,ul{padding-left:20px;margin:6px 0}
+li{margin:4px 0}
+.tip{background:#fff4d6;border-left:4px solid #e6b84a;padding:8px 12px;border-radius:6px;margin-top:10px;font-size:15px}
+.btn{display:block;text-align:center;background:var(--c);color:#fff;text-decoration:none;font-weight:600;padding:13px;border-radius:10px;margin:4px 0 12px}
+code{background:#f1ebe6;padding:1px 5px;border-radius:4px}
+nav{font-size:15px}
+nav a{color:var(--c)}
+footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>App de campo · Hornos de teja de La Palma</h1>
+  <p>Guía rápida de uso</p>
+</header>
+<main>
+
+<a class="btn" href="./">Abrir la app</a>
+
+<section>
+  <h2>Qué es</h2>
+  <p>Una app para el móvil con la que se rellena en campo la ficha de inventario de cada horno de teja: ubicación por GPS, datos del horno, datos históricos y fotos. Después los datos se envían a OneDrive y se cargan en ArcGIS.</p>
+  <p>Funciona <b>sin cobertura</b> una vez instalada. Los datos se guardan <b>solo en el móvil</b>: no se suben a ningún servidor hasta que tú los envías.</p>
+  <nav>Índice: <a href="#instalar">Instalar</a> · <a href="#ficha">Nueva ficha</a> · <a href="#gps">GPS</a> · <a href="#brujula">Brújula</a> · <a href="#fotos">Fotos</a> · <a href="#exportar">Enviar datos</a> · <a href="#actualizar">Actualizaciones</a> · <a href="#consejos">Consejos</a></nav>
+</section>
+
+<section id="instalar">
+  <h2>1. Instalar</h2>
+  <ol>
+    <li>Abre la app en el móvil <b>con cobertura</b> (Chrome en Android, Safari en iPhone).</li>
+    <li>Android: pulsa <b>Instalar</b> en la barra de arriba. iPhone: botón Compartir → <b>Añadir a pantalla de inicio</b>.</li>
+    <li>Acepta los permisos de <b>ubicación</b> y <b>cámara</b> cuando los pida.</li>
+  </ol>
+  <p>A partir de ahí se abre desde su icono y funciona sin señal.</p>
+</section>
+
+<section id="ficha">
+  <h2>2. Nueva ficha</h2>
+  <p>Pulsa <b>+ Nuevo horno</b>. La ficha tiene cuatro bloques:</p>
+  <ol>
+    <li><b>Identificación y ubicación:</b> punto GPS, municipio, código, nombre, paraje, propiedad, referencia catastral, acceso y cómo se localizó.</li>
+    <li><b>Datos del elemento:</b> tipología, emplazamiento (exento, ladera, cueva o covacha), planta, medidas, orientación, materiales, partes conservadas, estado y amenazas.</li>
+    <li><b>Datos históricos:</b> cronología, tejeros, producción, combustible, barro, destino y fuentes escritas y orales.</li>
+    <li><b>Fotografías y observaciones.</b></li>
+  </ol>
+  <p>Las opciones se marcan tocando; para desmarcar una opción única, tócala otra vez. Pulsa <b>Guardar</b> al terminar.</p>
+  <ul>
+    <li><b>Municipio y código automáticos:</b> salen de las coordenadas (p. ej. <code>GAR-01</code>, <code>BAR-02</code>). El código nunca se repite.</li>
+    <li><b>Referencia catastral automática:</b> con cobertura se consulta sola al Catastro. Sin cobertura queda como <i>RC pendiente</i> y se completa en cuanto hay señal. Botón <b>Consultar Catastro</b> para repetirla.</li>
+    <li><b>Volver a la lista:</b> con la flecha atrás del móvil o «Volver sin guardar». Si hay cambios sin guardar, avisa.</li>
+    <li>Para editar una ficha, ábrela desde la lista.</li>
+  </ul>
+</section>
+
+<section id="gps">
+  <h2>3. Grabar el punto GPS</h2>
+  <ol>
+    <li>Colócate en el horno y pulsa <b>Grabar punto GPS</b>.</li>
+    <li>Quédate <b>quieto unos 60 segundos</b>. La app promedia todas las lecturas y descarta los saltos.</li>
+    <li>Pulsa <b>Parar y guardar el promedio</b>.</li>
+  </ol>
+  <p>Verás el número de lecturas, la <b>dispersión real</b> en metros y las coordenadas en REGCAN95 UTM 28N (EPSG:4083).</p>
+  <div class="tip">El «±3 m» que da el móvil por sí solo es optimista: entre casas o en barrancos puede saltar 20–30 m. Por eso conviene esperar y promediar.</div>
+</section>
+
+<section id="brujula">
+  <h2>4. Brújula: orientación</h2>
+  <p>Pulsa <b>Activar brújula</b> y pon el móvil <b>plano</b>.</p>
+  <ul>
+    <li><b>Boca:</b> colócate delante del horno con la punta del móvil hacia la boca y pulsa <b>Fijar boca</b>. La app guarda el sentido contrario, que es hacia donde mira la boca.</li>
+    <li><b>Ladera</b> (hornos en cueva o covacha): punta del móvil hacia abajo de la pendiente y <b>Fijar ladera</b>.</li>
+  </ul>
+  <p>Son rumbos magnéticos en grados (0 = norte). También se pueden escribir a mano. Si la brújula da valores raros, mueve el móvil en forma de 8 para calibrarla.</p>
+</section>
+
+<section id="fotos">
+  <h2>5. Fotos</h2>
+  <p><b>Hacer foto</b> abre la cámara; <b>De la galería</b> coge fotos ya hechas. Se reducen a 1600 px para no llenar el móvil y se nombran con el código del horno: <code>GAR-01_01.jpg</code>, <code>GAR-01_02.jpg</code>… La × de cada miniatura la quita.</p>
+</section>
+
+<section id="exportar">
+  <h2>6. Enviar los datos</h2>
+  <ul>
+    <li><b>Enviar a OneDrive:</b> prepara el CSV y las fotos; después pulsa <b>Compartir ahora</b>, elige OneDrive y la carpeta del proyecto. Necesita la app de OneDrive instalada.</li>
+    <li><b>Descargar ZIP:</b> guarda en el móvil un ZIP con el CSV y las fotos por carpetas.</li>
+    <li><b>Exportar solo CSV.</b></li>
+  </ul>
+  <p>El CSV va separado por punto y coma, en UTF-8, con X/Y en EPSG:4083 y también latitud/longitud. En ArcGIS se carga con un script que actualiza cada horno por su código y adjunta las fotos.</p>
+  <div class="tip">Envía los datos al terminar cada jornada. Si se borran los datos del navegador o se desinstala la app, lo que no se haya enviado se pierde.</div>
+</section>
+
+<section id="actualizar">
+  <h2>7. Actualizaciones</h2>
+  <p>Al final de la pantalla principal aparece la versión y si está <b>al día</b>. Cuando hay una versión nueva sale arriba el aviso <b>Hay una versión nueva → Actualizar</b>. Los datos guardados no se pierden al actualizar.</p>
+</section>
+
+<section id="consejos">
+  <h2>8. Consejos de campo</h2>
+  <ul>
+    <li>Abre la app con cobertura antes de salir para que compruebe si hay actualización.</li>
+    <li>GPS: espera al menos un minuto quieto; mejor a cielo abierto, lejos de paredes.</li>
+    <li>Haz una foto general, una de la boca, una del interior y una del entorno.</li>
+    <li>Si hay informante, anota nombre y fecha en «Fuentes orales».</li>
+  </ul>
+</section>
+
+<a class="btn" href="./">Abrir la app</a>
+</main>
+<footer>Inventario de hornos de teja de La Palma · REGCAN95 UTM 28N (EPSG:4083)</footer>
+</body>
+</html>
