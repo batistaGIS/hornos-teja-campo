@@ -1003,7 +1003,7 @@ function show(v){ if(v==="form"){ dirty=false; if(!(history.state&&history.state
 async function openForm(id){
   photos.forEach(p=>URL.revokeObjectURL(p.url)); photos=[];
   if(id){ cur=await get("rec",id); fillForm(cur); const fs=(await getAll("foto")).filter(f=>f.rec===id).sort((a,b)=>a.n-b.n); photos=fs.map(f=>({...f,url:URL.createObjectURL(f.blob)})); let k=Math.max(4,...photos.filter(p=>p.tipo).map(p=>p.n)); photos.forEach(p=>{ if(p.pieManual===undefined) p.pieManual=!!p.pie; if(!p.tipo){ p.tipo="otra"; if(p.n<=4){ p.n=++k; p.edit=true; } } }); $("#bDel").classList.remove("hide"); }
-  else { cur={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(), codigo:"", nuevo:true}; frm.reset(); frm.querySelectorAll("input").forEach(e=>e._was=false);
+  else { cur={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(), codigo:"", nuevo:true}; frm.reset(); $("#noEx").value=""; frm.querySelectorAll("input").forEach(e=>e._was=false);
     $("#fecha").value=new Date().toISOString().slice(0,10); const a=await get("meta","autor"); if(a) $("#autor").value=a.v; $("#bDel").classList.add("hide"); }
   $("#rcSt").textContent=cur.rc_pendiente?"Pendiente: se consultará al Catastro con cobertura.":"";
   $("#code").textContent=cur.codigo||"—"; setCodeSt(); renderThumbs(); $("#gpsOut").textContent=cur.lat?`Punto guardado: ${(+cur.lat).toFixed(6)}, ${(+cur.lon).toFixed(6)}`:"Sin posición. Pulsa el botón en el sitio del horno y espera a que la precisión baje.";
@@ -1155,12 +1155,12 @@ async function startCam(tipo,gal){ camTipo=tipo; camRumbo=null;
   }
   (gal?$("#fGal"):$("#fFoto")).click(); }
 document.addEventListener("click",e=>{ const c=e.target.closest("[data-cam],[data-gal]"); if(!c||!c.closest("#vForm")) return; startCam(c.dataset.cam||c.dataset.gal, !!c.dataset.gal); });
-async function addPhoto(file){ if(!file||!camTipo) return; const b=await resize(file); const dim=await new Promise(r=>{ const i=new Image(); i.onload=()=>{r({w:i.width,h:i.height});URL.revokeObjectURL(i.src);}; i.src=URL.createObjectURL(b); });
-  let n; if(camTipo==="otra") n=Math.max(4,...photos.map(p=>p.n))+1;
-  else { n=NFIX[camTipo]; const old=photos.find(p=>p.tipo===camTipo); if(old){ (cur._borrar=cur._borrar||[]).push(old.id); URL.revokeObjectURL(old.url); photos=photos.filter(p=>p!==old); }
-    const ne=noEx().filter(t=>t!==camTipo); $("#noEx").value=ne.join(";"); }
-  const prev=photos.find(p=>p.tipo===camTipo)||{};
-  photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,tipo:camTipo,pie:prev.pieManual?prev.pie:"",pieManual:!!prev.pieManual,rumbo:camRumbo==null?"":camRumbo,vertical:dim.h>dim.w,blob:b,url:URL.createObjectURL(b),nuevo:true});
+async function addPhoto(file){ if(!file||!camTipo) return; const camTipo_=camTipo, camRumbo_=camRumbo; const recId=cur.id; const b=await resize(file); if(!cur||cur.id!==recId) return; const dim=await new Promise(r=>{ const i=new Image(); i.onload=()=>{r({w:i.width,h:i.height});URL.revokeObjectURL(i.src);}; i.src=URL.createObjectURL(b); });
+  const prev=camTipo_==="otra"?{}:(photos.find(p=>p.tipo===camTipo_)||{});
+  let n; if(camTipo_==="otra") n=Math.max(4,...photos.map(p=>p.n))+1;
+  else { n=NFIX[camTipo_]; const old=photos.find(p=>p.tipo===camTipo_); if(old){ (cur._borrar=cur._borrar||[]).push(old.id); URL.revokeObjectURL(old.url); photos=photos.filter(p=>p!==old); }
+    const ne=noEx().filter(t=>t!==camTipo_); $("#noEx").value=ne.join(";"); }
+  photos.push({id:cur.id+"_"+n+"_"+Date.now(),rec:cur.id,n,tipo:camTipo_,pie:prev.pieManual?prev.pie:"",pieManual:!!prev.pieManual,rumbo:camRumbo_==null?"":camRumbo_,vertical:dim.h>dim.w,blob:b,url:URL.createObjectURL(b),nuevo:true});
   dirty=true; renderThumbs(); }
 $("#fFoto").onchange=e=>{addPhoto(e.target.files[0]);e.target.value="";}; $("#fGal").onchange=e=>{addPhoto(e.target.files[0]);e.target.value="";};
 function cropLandscape(p){ return new Promise(res=>{ const i=new Image(); i.onload=()=>{ const w=i.width, h=Math.round(w*3/4), c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(i,0,Math.round((i.height-h)/2),w,h,0,0,w,h); c.toBlob(b=>res(b),"image/jpeg",0.8); }; i.src=p.url; }); }
@@ -1278,18 +1278,25 @@ async function busy(btn,fn){ const t=btn.textContent; btn.disabled=true; btn.tex
 $("#bZip").onclick=()=>busy($("#bZip"),async()=>download(await buildZip(),`hornos_teja_${stamp()}.zip`));
 // Chrome en Android no deja compartir ZIP: se comparten el CSV y las fotos (JPG) sueltos.
 // Se hace en dos pasos porque preparar los archivos tarda y el móvil exige que «Compartir» salga de un toque reciente.
-let shareFiles=null;
+// Chrome en Android rechaza (NotAllowedError) compartir más de 10 archivos de una vez: se envían en tandas.
+let shareFiles=null, shareParts=[], sharePart=0; const MAXSH=10;
+function shareLabel(){ const n=shareParts.length, f=shareParts[sharePart]; $("#bShareGo").textContent=n>1?`Compartir tanda ${sharePart+1} de ${n} (${f.length} archivo${f.length>1?"s":""})`:`Compartir ahora (${f.length} archivo${f.length>1?"s":""})`; }
 $("#bShare").onclick=()=>busy($("#bShare"),async()=>{ const st=stamp();
   const recs=await getAll("rec"), fotos=await getAll("foto"); const byId=Object.fromEntries(recs.map(r=>[r.id,r]));
   const files=[new File([await buildCSV()],`hornos_teja_${st}.csv`,{type:"text/csv"}),new File([await buildFotosCSV()],`hornos_teja_fotos_${st}.csv`,{type:"text/csv"})];
-  for(const f of fotos){ const r=byId[f.rec]; if(r) files.push(new File([f.blob],fotoName(r.codigo,f),{type:"image/jpeg"})); }
-  if(!(navigator.canShare && navigator.canShare({files}))){
+  const fs=fotos.filter(f=>byId[f.rec]).map(f=>({f,name:fotoName(byId[f.rec].codigo,f)})).sort((a,b)=>a.name.localeCompare(b.name,"es",{numeric:true}));
+  for(const {f,name} of fs) files.push(new File([f.blob],name,{type:"image/jpeg"}));
+  if(!(navigator.canShare && navigator.canShare({files:files.slice(0,MAXSH)}))){
     if(navigator.canShare && navigator.canShare({files:files.slice(0,2)})){ toast("Son demasiadas fotos para compartir de una vez: se envían solo los CSV y se descarga el ZIP completo."); download(await buildZip(),`hornos_teja_${st}.zip`); shareFiles=files.slice(0,2); }
     else { download(await buildZip(),`hornos_teja_${st}.zip`); toast("Este navegador no puede compartir archivos: se ha descargado el ZIP para subirlo a mano."); return; } }
   else shareFiles=files;
-  $("#bShareGo").textContent=`Compartir ahora (${shareFiles.length} archivo${shareFiles.length>1?"s":""})`; $("#bShareGo").classList.remove("hide"); });
-$("#bShareGo").onclick=async()=>{ if(!shareFiles) return; const f=shareFiles;
-  try{ await navigator.share({files:f}); shareFiles=null; $("#bShareGo").classList.add("hide"); await put("meta",{k:"ultimoEnvio",v:new Date().toISOString()}); renderList(); toast("Enviado"); }
+  shareParts=[]; for(let i=0;i<shareFiles.length;i+=MAXSH) shareParts.push(shareFiles.slice(i,i+MAXSH)); sharePart=0;
+  shareLabel(); $("#bShareGo").classList.remove("hide");
+  if(shareParts.length>1) toast(`Son ${shareFiles.length} archivos: se envían en ${shareParts.length} tandas. Elige la misma carpeta en cada una.`); });
+$("#bShareGo").onclick=async()=>{ if(!shareFiles) return; const f=shareParts[sharePart];
+  try{ await navigator.share({files:f}); sharePart++;
+    if(sharePart<shareParts.length){ shareLabel(); toast(`Tanda ${sharePart} enviada. Pulsa otra vez para la siguiente.`); return; }
+    shareFiles=null; shareParts=[]; $("#bShareGo").classList.add("hide"); await put("meta",{k:"ultimoEnvio",v:new Date().toISOString()}); renderList(); toast("Enviado todo"); }
   catch(err){ if(err.name!=="AbortError") toast("No se pudo compartir: "+err.name+" "+err.message); } };
 
 /* ---------- Mapa: ortofoto PNOA (IGN) y GRAFCAN, punto arrastrable, teselas sin cobertura ---------- */
@@ -1353,7 +1360,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.9.3";
+const APP_VERSION="1.9.4";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
