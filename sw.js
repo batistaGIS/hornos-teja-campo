@@ -1,5 +1,5 @@
 // Service worker de la app de campo. Cambiar VERSION en cada publicación (igual que APP_VERSION en index.html).
-const VERSION="1.9.1";
+const VERSION="1.9.2";
 const C="hornos-teja-"+VERSION;
 const TILES="teselas";   // ortofoto guardada para usar sin cobertura (no se borra al actualizar)
 const FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png","guia.html"];

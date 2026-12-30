@@ -700,6 +700,10 @@ textarea{min-height:70px;resize:vertical}
 .compass{display:flex;align-items:center;gap:12px;margin-top:8px}
 .dial{width:70px;height:70px;border-radius:50%;border:2px solid var(--c);position:relative;flex:none;background:#fff}
 .dial i{position:absolute;left:50%;top:6px;width:3px;height:29px;background:var(--er);transform-origin:50% 29px;margin-left:-1.5px;border-radius:2px}
+.level{width:56px;height:56px;border-radius:50%;border:2px solid var(--c);position:relative;flex:none;background:#fff}
+.level:before{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-9px 0 0 -9px;border:1px solid #bbb;border-radius:50%}
+.level i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#c9a227;transition:transform .08s linear}
+.level.ok{border-color:#2e7d32}.level.ok i{background:#2e7d32}
 .dial b{position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--c)}
 .big{font:700 28px ui-monospace,Consolas,monospace}
 .slot{border:1px solid #e4dcd4;border-radius:10px;padding:8px;margin:8px 0}
@@ -853,7 +857,8 @@ header{z-index:2000!important}
   <p class="muted" style="margin:0"><b>Boca:</b> ponte delante del horno, móvil plano con la punta hacia la boca, y pulsa «Fijar boca». La app guarda el sentido contrario, que es hacia donde mira la boca.<br><b>Ladera:</b> móvil plano con la punta hacia abajo de la pendiente y pulsa «Fijar ladera».</p>
   <div class="compass">
     <div class="dial"><b>N</b><i id="needle"></i></div>
-    <div><div class="big" id="hdg">---°</div><div class="muted" id="hdgSt">Brújula apagada</div></div>
+    <div class="level" id="lvl" title="Nivel: centra la burbuja"><i id="bub"></i></div>
+    <div><div class="big" id="hdg">---°</div><div class="muted" id="hdgSt">Brújula apagada</div><div class="muted" id="lvlSt"></div></div>
   </div>
   <button type="button" class="btn sec" id="bComp">🧭 Activar brújula</button>
   <div class="row">
@@ -1089,7 +1094,10 @@ $("#bGps").addEventListener("click",()=>{
 /* ---------- Brújula ---------- */
 let heading=null, compOn=false;
 let lastOri=null;
-function onOri(e){ let h=null; lastOri={a:e.alpha,b:e.beta,g:e.gamma,abs:!!e.absolute,wk:(typeof e.webkitCompassHeading==="number")?e.webkitCompassHeading:null};
+function level(b,g){ if(b==null||g==null) return; const R=22, k=R/15; let x=Math.max(-15,Math.min(15,-g))*k, y=Math.max(-15,Math.min(15,-b))*k;
+  $("#bub").style.transform=`translate(${x}px,${y}px)`; const t=Math.round(Math.hypot(b,g)); const ok=t<=2;
+  $("#lvl").classList.toggle("ok",ok); $("#lvlSt").textContent=ok?"Nivelado":`Inclinado ${t}°`; }
+function onOri(e){ let h=null; lastOri={a:e.alpha,b:e.beta,g:e.gamma,abs:!!e.absolute,wk:(typeof e.webkitCompassHeading==="number")?e.webkitCompassHeading:null}; level(e.beta,e.gamma);
   if(typeof e.webkitCompassHeading==="number") h=e.webkitCompassHeading;           // iPhone
   else if(e.absolute && e.alpha!=null) h=(360-e.alpha)%360;                          // Android
   if(h==null) return; const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0; h=(h+so+360)%360;
@@ -1109,7 +1117,7 @@ const rumboTxt=v=>(v===""||v==null)?"":`${v}° ${card(+v)}`;
 async function ensureComp(){ if(compOn) return true; try{ if(typeof DeviceOrientationEvent!=="undefined" && typeof DeviceOrientationEvent.requestPermission==="function"){ if(await DeviceOrientationEvent.requestPermission()!=="granted") return false; } }catch(e){ return false; }
   heading=null; if("ondeviceorientationabsolute" in window) window.addEventListener("deviceorientationabsolute",onOri); else window.addEventListener("deviceorientation",onOri);
   compOn=true; $("#bComp").textContent="Apagar brújula"; $("#hdgSt").textContent="Esperando al sensor…"; return true; }
-function stopComp(){ if(!compOn) return; window.removeEventListener("deviceorientationabsolute",onOri); window.removeEventListener("deviceorientation",onOri); compOn=false; $("#bComp").textContent="🧭 Activar brújula"; $("#hdgSt").textContent="Brújula apagada"; }
+function stopComp(){ if(!compOn) return; window.removeEventListener("deviceorientationabsolute",onOri); window.removeEventListener("deviceorientation",onOri); compOn=false; $("#bComp").textContent="🧭 Activar brújula"; $("#hdgSt").textContent="Brújula apagada"; $("#lvlSt").textContent=""; $("#bub").style.transform=""; $("#lvl").classList.remove("ok"); }
 $("#bComp").addEventListener("click",async()=>{
   if(compOn){ stopComp(); return; }
   try{ if(typeof DeviceOrientationEvent!=="undefined" && typeof DeviceOrientationEvent.requestPermission==="function"){ const p=await DeviceOrientationEvent.requestPermission(); if(p!=="granted"){toast("Sin permiso para la brújula");return;} } }catch(e){ toast("Sin permiso para la brújula"); return; }
@@ -1119,7 +1127,8 @@ $("#bComp").addEventListener("click",async()=>{
 });
 document.querySelectorAll(".fix").forEach(b=>b.addEventListener("click",()=>{ if(heading==null){toast("Activa antes la brújula");return;}
   const boca=b.dataset.t==="oBoca"; const v=(Math.round(heading)+(boca?180:0))%360; $("#"+b.dataset.t).value=v; if(boca) refreshAutoPies();
-  toast(boca?`La boca mira al ${card(v)} (${v}°)`:`La ladera cae hacia el ${card(v)} (${v}°)`); }));
+  const inc=lastOri&&lastOri.b!=null?Math.round(Math.hypot(lastOri.b,lastOri.g)):0;
+  toast((boca?`La boca mira al ${card(v)} (${v}°)`:`La ladera cae hacia el ${card(v)} (${v}°)`)+(inc>5?` · ojo: móvil inclinado ${inc}°`:"")); }));
 
 /* ---------- Fotos ---------- */
 function resize(file,max=1600){ return new Promise((res)=>{ const img=new Image(); const u=URL.createObjectURL(file); img.onload=()=>{ let {width:w,height:h}=img; const s=Math.min(1,max/Math.max(w,h)); const c=document.createElement("canvas"); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>res(b||file),"image/jpeg",0.8); }; img.onerror=()=>{URL.revokeObjectURL(u);res(file);}; img.src=u; }); }
@@ -1344,7 +1353,7 @@ $("#bTilesDel").onclick=async()=>{ if(!confirm("¿Borrar todo el mapa guardado? 
 /* ---------- Arranque ---------- */
 openDB().then(()=>{show("list");syncRC();tileInfo();}).catch(e=>alert("No se pudo abrir el almacenamiento: "+e.message));
 /* ---------- Versión, actualizaciones e instalación ---------- */
-const APP_VERSION="1.9.1";
+const APP_VERSION="1.9.2";
 let verMsg="";
 function showVer(){ $("#ver").textContent=`Versión ${APP_VERSION}`+(verMsg?` · ${verMsg}`:""); }
 showVer();
