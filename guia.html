@@ -39,7 +39,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
   <h2>Qué es</h2>
   <p>Una app para el móvil con la que se rellena en campo la ficha de inventario de cada horno de teja: ubicación por GPS, datos del horno, datos históricos y fotos. Después los datos se envían a OneDrive y se cargan en ArcGIS.</p>
   <p>Funciona <b>sin cobertura</b> una vez instalada. Los datos se guardan <b>solo en el móvil</b>: no se suben a ningún servidor hasta que tú los envías.</p>
-  <nav>Índice: <a href="#instalar">Instalar</a> · <a href="#ficha">Nueva ficha</a> · <a href="#gps">GPS</a> · <a href="#brujula">Brújula</a> · <a href="#fotos">Fotos</a> · <a href="#exportar">Enviar datos</a> · <a href="#actualizar">Actualizaciones</a> · <a href="#consejos">Consejos</a></nav>
+  <nav>Índice: <a href="#instalar">Instalar</a> · <a href="#ficha">Nueva ficha</a> · <a href="#gps">GPS</a> · <a href="#mapa">Mapa</a> · <a href="#brujula">Brújula</a> · <a href="#fotos">Fotos</a> · <a href="#exportar">Enviar datos</a> · <a href="#actualizar">Actualizaciones</a> · <a href="#consejos">Consejos</a></nav>
 </section>
 
 <section id="instalar">
@@ -79,6 +79,21 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 30px}
   </ol>
   <p>Verás el número de lecturas, la <b>dispersión real</b> en metros y las coordenadas en REGCAN95 UTM 28N (EPSG:4083).</p>
   <div class="tip">El «±3 m» que da el móvil por sí solo es optimista: entre casas o en barrancos puede saltar 20–30 m. Por eso conviene esperar y promediar.</div>
+</section>
+
+<section id="mapa">
+  <h2>3b. Mapa y ajuste del punto</h2>
+  <p>Debajo del GPS hay un mapa con la <b>ortofoto PNOA del IGN</b> (en «Capas» se puede cambiar a la OrtoExpress de GRAFCAN). Muestra el punto rojo, las lecturas del GPS en gris y los demás hornos en marrón.</p>
+  <ul>
+    <li>Si el GPS no es bueno, <b>arrastra el punto rojo</b> a su sitio. La app recalcula X/Y, municipio y referencia catastral, marca la ubicación como «Ortofoto» y guarda cuántos metros se ha movido respecto al GPS.</li>
+    <li>Si aún no hay punto, <b>toca el mapa</b> para marcarlo.</li>
+  </ul>
+  <h2 style="margin-top:14px">Mapa sin cobertura</h2>
+  <ul>
+    <li>Las zonas que ves con cobertura se guardan solas en el móvil.</li>
+    <li>Antes de ir a una zona sin señal: con cobertura, encuadra la zona en el mapa y pulsa <b>Guardar esta zona sin cobertura</b>. Descarga la ortofoto de lo que ves hasta el máximo detalle.</li>
+    <li>En la pantalla principal se ve cuánto mapa hay guardado y se puede borrar.</li>
+  </ul>
 </section>
 
 <section id="brujula">
